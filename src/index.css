@@ -1,0 +1,27 @@
+* {
+    box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+        background: #070908;
+          color: #ffffff;
+            font-family: system-ui, sans-serif;
+            }
+
+            input,
+            textarea,
+            select {
+              width: 100%;
+                padding: 10px 12px;
+                  border-radius: 8px;
+                    border: 1px solid #2e4a38;
+                      background: #0c120e;
+                        color: #ffffff;
+                          font-size: 14px;
+                          }
+
+                          select option {
+                            background: #0c120e;
+                              color: #ffffff;
+                              }

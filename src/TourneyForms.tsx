@@ -1,0 +1,100 @@
+import { useState, type ChangeEvent } from "react";
+import type { Tourney } from "./TourneyOps";
+
+type CreateF = { title: string; mode: string; fee: string; prize: string; maxSlots: string; time: string; roomId: string; roomPass: string };
+
+async function readOptionalLogo(file: File): Promise<string> {
+  const rawUrl = await new Promise<string>((res, rej) => {
+      const r = new FileReader();
+          r.onload = () => res(String(r.result || ""));
+              r.onerror = rej;
+                  r.readAsDataURL(file);
+                    });
+                      const img = await new Promise<HTMLImageElement>((res, rej) => {
+                          const el = new Image();
+                              el.onload = () => res(el);
+                                  el.onerror = rej;
+                                      el.src = rawUrl;
+                                        });
+                                          const scale = Math.min(1, 240 / Math.max(1, img.width));
+                                            const c = document.createElement("canvas");
+                                              c.width = Math.max(1, Math.round(img.width * scale));
+                                                c.height = Math.max(1, Math.round(img.height * scale));
+                                                  c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+                                                    const out = c.toDataURL("image/jpeg", 0.7);
+                                                      return out.length < rawUrl.length ? out : rawUrl;
+                                                      }
+
+                                                      export function HostCreateForm({ f, setF, hostPin, setHostPin, onCreate }: { f: CreateF; setF: (v: CreateF) => void; hostPin: string; setHostPin: (v: string) => void; onCreate: () => void }) {
+                                                        const set = (k: keyof CreateF, v: string) => setF({ ...f, [k]: v });
+                                                          return (
+                                                              <div className="guide-card" style={{ display: "grid", gap: 6 }}>
+                                                                    <b>Create Tournament</b>
+                                                                          <input value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Title" />
+                                                                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                                                                                        <select value={f.mode} onChange={(e) => set("mode", e.target.value)}><option>Solo</option><option>Duo</option><option>Squad</option></select>
+                                                                                                <input type="number" value={f.fee} onChange={(e) => set("fee", e.target.value)} placeholder="Fee (0 = Free)" />
+                                                                                                        <input value={f.prize} onChange={(e) => set("prize", e.target.value)} placeholder="Prize Pool" />
+                                                                                                                <input type="number" value={f.maxSlots} onChange={(e) => set("maxSlots", e.target.value)} placeholder="Max Slots" />
+                                                                                                                        <input value={f.time} onChange={(e) => set("time", e.target.value)} placeholder="Time" />
+                                                                                                                                <input value={f.roomId} onChange={(e) => set("roomId", e.target.value)} placeholder="Room ID" />
+                                                                                                                                        <input value={f.roomPass} onChange={(e) => set("roomPass", e.target.value)} placeholder="Room Pass" />
+                                                                                                                                                <input type="password" value={hostPin} onChange={(e) => setHostPin(e.target.value)} placeholder="Host Pass" />
+                                                                                                                                                      </div>
+                                                                                                                                                            <button type="button" className="button-submit" onClick={onCreate}>Create</button>
+                                                                                                                                                                </div>
+                                                                                                                                                                  );
+                                                                                                                                                                  }
+
+                                                                                                                                                                  export function ManualJoinForm({ t, onClose, onErr, onConfirm }: { t: Tourney; onClose: () => void; onErr: (m: string) => void; onConfirm: (team: string, players: string[], logo?: string) => void }) {
+                                                                                                                                                                    const [team, setTeam] = useState("");
+                                                                                                                                                                      const [p, setP] = useState(["", "", "", "", ""]);
+                                                                                                                                                                        const [logo, setLogo] = useState("");
+
+                                                                                                                                                                          const onPickLogo = async (e: ChangeEvent<HTMLInputElement>) => {
+                                                                                                                                                                              const file = e.target.files?.[0];
+                                                                                                                                                                                  e.target.value = "";
+                                                                                                                                                                                      if (!file) return;
+                                                                                                                                                                                          const compressed = await readOptionalLogo(file);
+                                                                                                                                                                                              if (compressed.length > 350_000) {
+                                                                                                                                                                                                    onErr("লোগো ফাইল একটু ছোট দিন (ঐচ্ছিক)।");
+                                                                                                                                                                                                          return;
+                                                                                                                                                                                                              }
+                                                                                                                                                                                                                  setLogo(compressed);
+                                                                                                                                                                                                                    };
+
+                                                                                                                                                                                                                      const submit = () => {
+                                                                                                                                                                                                                          const clean = p.map((x) => x.trim()).filter(Boolean);
+                                                                                                                                                                                                                              if (!team.trim() || clean.length < 1) return onErr("Team ও কমপক্ষে ১ জন প্লেয়ার দিন");
+                                                                                                                                                                                                                                  onConfirm(team.trim(), clean, logo);
+                                                                                                                                                                                                                                      onClose();
+                                                                                                                                                                                                                                        };
+
+                                                                                                                                                                                                                                          return (
+                                                                                                                                                                                                                                              <div className="guide-card" style={{ display: "grid", gap: 6 }}>
+                                                                                                                                                                                                                                                    <b>Join "{t.title}" (5-Player Form)</b>
+                                                                                                                                                                                                                                                          <input value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Team Name" />
+                                                                                                                                                                                                                                                                {p.map((v, i) => <input key={i} value={v} onChange={(e) => { const n = [...p]; n[i] = e.target.value; setP(n); }} placeholder={`Player ${i + 1} IGN`} />)}
+
+                                                                                                                                                                                                                                                                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+                                                                                                                                                                                                                                                                              <label className="logout-btn" style={{ cursor: "pointer", padding: "4px 8px" }}>
+                                                                                                                                                                                                                                                                                        Logo (Optional)
+                                                                                                                                                                                                                                                                                                  <input type="file" accept="image/*" onChange={onPickLogo} style={{ display: "none" }} />
+                                                                                                                                                                                                                                                                                                          </label>
+                                                                                                                                                                                                                                                                                                                  {logo ? (
+                                                                                                                                                                                                                                                                                                                            <>
+                                                                                                                                                                                                                                                                                                                                        <img src={logo} alt="team logo" style={{ width: 28, height: 28, borderRadius: 6, objectFit: "cover" }} />
+                                                                                                                                                                                                                                                                                                                                                    <button type="button" className="logout-btn" onClick={() => setLogo("")}>Remove</button>
+                                                                                                                                                                                                                                                                                                                                                              </>
+                                                                                                                                                                                                                                                                                                                                                                      ) : (
+                                                                                                                                                                                                                                                                                                                                                                                <small style={{ opacity: 0.7 }}>না দিলেও চলবে</small>
+                                                                                                                                                                                                                                                                                                                                                                                        )}
+                                                                                                                                                                                                                                                                                                                                                                                              </div>
+
+                                                                                                                                                                                                                                                                                                                                                                                                    <div style={{ display: "flex", gap: 6 }}>
+                                                                                                                                                                                                                                                                                                                                                                                                            <button type="button" className="button-submit" onClick={submit}>Confirm Join</button>
+                                                                                                                                                                                                                                                                                                                                                                                                                    <button type="button" className="logout-btn" onClick={onClose}>Cancel</button>
+                                                                                                                                                                                                                                                                                                                                                                                                                          </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                              </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                );
+                                                                                                                                                                                                                                                                                                                                                                                                                                }
